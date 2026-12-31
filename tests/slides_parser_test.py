@@ -11,6 +11,18 @@ display_time_zone = timezone("Pacific/Auckland")
 class TestSlidesParser:
     """Test suite for SlidesParser class."""
 
+    @pytest.mark.parametrize(
+        "instant, local_time",
+        [
+            ("2024-04-06 13:30:00", "2024-04-07 02:30 +1300"),
+            ("2024-04-06 14:30:00", "2024-04-07 02:30 +1200"),
+        ],
+    )
+    def test_current_time_during_repeated_hour(self, instant, local_time):
+        with freezegun.freeze_time(instant):
+            now = current_time(display_time_zone)
+        assert now.strftime("%Y-%m-%d %H:%M %z") == local_time
+
     def test_returns_list(self):
         items = []
         slides = SlidesParser(
@@ -40,7 +52,7 @@ class TestSlidesParser:
         assert slides[0]["hidden"] is True
         assert slides[1]["hidden"] is True
 
-    @freezegun.freeze_time("2024-07-19 21:20:00", tz_offset=12)
+    @freezegun.freeze_time("2024-07-19 21:20:00")
     def test_with_show_by_default(self):
         items = [
             {
@@ -89,7 +101,7 @@ class TestSlidesParser:
         }
     ]
 
-    @freezegun.freeze_time("2024-07-19 21:20:00", tz_offset=12)
+    @freezegun.freeze_time("2024-07-19 21:20:00")
     def test_weather_item_nzst(self):
         start_time = current_time(display_time_zone)
         assert (
@@ -109,7 +121,7 @@ class TestSlidesParser:
         )
         assert slides[0]["hidden"] is False
 
-    @freezegun.freeze_time("2024-01-19 20:20:00", tz_offset=13)
+    @freezegun.freeze_time("2024-01-19 20:20:00")
     def test_weather_item_nzdt(self):
         start_time = current_time(display_time_zone)
         assert (
@@ -129,7 +141,7 @@ class TestSlidesParser:
         )
         assert slides[0]["hidden"] is False
 
-    @freezegun.freeze_time("2024-01-19 20:20:00", tz_offset=13)
+    @freezegun.freeze_time("2024-01-19 20:20:00")
     def test_with_day_shift(self):
         items = [
             {
@@ -170,16 +182,16 @@ class TestSlidesParser:
     ]
 
     @pytest.mark.parametrize(
-        "frozen, tz_offset, expected_urls",
+        "frozen, expected_urls",
         [
             # NZST: 0800/0900 local are 2000/2100 UTC the previous day
-            ("2024-07-19 21:20:00", 12, ["20240719-2000", "20240719-2100"]),
+            ("2024-07-19 21:20:00", ["20240719-2000", "20240719-2100"]),
             # NZDT: 0800/0900 local are 1900/2000 UTC the previous day
-            ("2024-01-19 20:20:00", 13, ["20240119-1900", "20240119-2000"]),
+            ("2024-01-19 20:20:00", ["20240119-1900", "20240119-2000"]),
         ],
     )
-    def test_local_times_converted_to_utc_url(self, frozen, tz_offset, expected_urls):
-        with freezegun.freeze_time(frozen, tz_offset=tz_offset):
+    def test_local_times_converted_to_utc_url(self, frozen, expected_urls):
+        with freezegun.freeze_time(frozen):
             start_time = current_time(display_time_zone)
             slides = SlidesParser(
                 self.local_satellite_item, display_time_zone, start_time
@@ -197,7 +209,7 @@ class TestSlidesParser:
                 "url_time_zone": "UTC",
             }
         ]
-        with freezegun.freeze_time("2024-09-28 08:20:00", tz_offset=12):
+        with freezegun.freeze_time("2024-09-28 08:20:00"):
             start_time = current_time(display_time_zone)
             slides = SlidesParser(items, display_time_zone, start_time).parse()
         assert slides[0]["title"] == "Forecast 0900 Sunday"

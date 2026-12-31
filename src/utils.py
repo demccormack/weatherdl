@@ -4,7 +4,7 @@ from os import path
 
 
 def current_time(display_time_zone):
-    return display_time_zone.localize(datetime.now())
+    return datetime.now(display_time_zone)
 
 
 def get_config_path():
